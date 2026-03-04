@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MBTI Sexual Compatibility Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#080810;color:#e2e8f0;font-family:'DM Sans',-apple-system,sans-serif;overflow-x:hidden}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(36px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.45}}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#7c3aed44;border-radius:4px}
+.mbti-card .card-inner{transition:all 0.32s cubic-bezier(0.34,1.56,0.64,1)}
+.mbti-card:hover .card-inner{transform:translateY(-5px)!important;box-shadow:0 24px 64px rgba(0,0,0,0.7)!important}
+.mbti-card:hover .card-emoji{transform:scale(1.25) rotate(-8deg)}
+.card-emoji{transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);display:block}
+select option{background:#1a1028;color:#e2e8f0}
+.modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.88);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn 0.25s ease}
+.modal-box{width:100%;max-width:860px;max-height:90vh;overflow-y:auto;background:linear-gradient(135deg,rgba(14,14,22,0.99),rgba(26,14,40,0.99));border-radius:28px;animation:slideUp 0.35s cubic-bezier(0.34,1.56,0.64,1)}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-2-sm{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid-2-md{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid-2-res{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sense-bar-fill{transition:width 1s cubic-bezier(0.34,1.56,0.64,1)}
+.scroll-top-btn{position:fixed;bottom:32px;right:32px;z-index:999;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#e11d48);border:none;cursor:pointer;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(124,58,237,0.5);transition:transform 0.2s ease;animation:slideUp 0.3s ease}
+.scroll-top-btn:hover{transform:scale(1.12)}
+.ambient-bg{position:fixed;inset:0;pointer-events:none;z-index:0}
+.ambient-1{position:absolute;top:-25%;left:-15%;width:70vw;height:70vw;background:radial-gradient(circle,rgba(124,58,237,0.07) 0%,transparent 65%);border-radius:50%}
+.ambient-2{position:absolute;bottom:-25%;right:-15%;width:60vw;height:60vw;background:radial-gradient(circle,rgba(225,29,72,0.06) 0%,transparent 65%);border-radius:50%}
+@media(max-width:640px){
+  .grid-2,.grid-2-res{grid-template-columns:1fr}
+  .modal-box{border-radius:18px}
+  .hero-title{font-size:clamp(32px,10vw,60px)!important}
+}
+</style>
+</head>
+<body>
+
+<div class="ambient-bg"><div class="ambient-1"></div><div class="ambient-2"></div></div>
+
+<div id="app" style="position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 20px 80px"></div>
+<div id="modal-container"></div>
+<button id="scrollTopBtn" class="scroll-top-btn" style="display:none" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="맨 위로">↑</button>
+
+<script>
+const MBTI_DATA = {
+  INTJ:{label:"INTJ",group:"NT",emoji:"♟",tagline:"전략적 쾌락의 설계자",color:"#7c3aed",
+    triggers:["지적 자극","심리적 지배","완벽한 타이밍","비밀스러운 긴장감"],
+    senses:{visual:75,auditory:40,tactile:65,olfactory:45},
+    moodIcons:[{icon:"🕯",label:"캔들라이트"},{icon:"🤫",label:"침묵"},{icon:"🖤",label:"실크"},{icon:"🌿",label:"베티버 향"}],
+    style:"계획된 강도. 즉흥보다 설계된 순간을 선호. 파트너를 완전히 파악한 후 정확한 순간에 움직인다.",
+    description:"상대의 성감대를 '정복'해야 할 과제로 여깁니다. 철저히 분석된 테크닉에 흥분하며, 서로의 몸을 완벽하게 이해했을 때 오는 깊은 카타르시스를 즐깁니다.",
+    positions:["도기 (후배위)","카우걸 (내가 컨트롤)"],
+    turnons:"효율적 자극 + 지배감/복종감 조절, 전략적인 쾌감 포인트",
+    summary:"\"이 각도가 G스팟/전립선 명중률 98%야\"",
+    positionKeyword:"통제된 우위"},
+  INTP:{label:"INTP",group:"NT",emoji:"🔬",tagline:"실험적 쾌락의 탐구자",color:"#6d28d9",
+    triggers:["새로운 실험","개념적 도발","예상 밖의 변칙","정신적 연결"],
+    senses:{visual:55,auditory:60,tactile:70,olfactory:35},
+    moodIcons:[{icon:"💙",label:"블루 라이트"},{icon:"🎵",label:"앰비언트"},{icon:"❄️",label:"쿨 텍스처"},{icon:"🧊",label:"클린 향"}],
+    style:"실험적이고 호기심 많은 접근. 파트너와 함께 새로운 영역을 탐구하는 것을 즐긴다.",
+    description:"머릿속으로 수만 가지 시나리오를 씁니다. \"이렇게 하면 어떨까?\" 하는 실험적 제안에 흥분하며, 평소의 무심함과 대조되는 관찰자적인 집중력을 보여줍니다.",
+    positions:["69 (이론 검증용)","변형 카우걸"],
+    turnons:"새로운 아이디어·상상력·실험, 뇌 자극이 60% 이상",
+    summary:"\"이 체위 이론적으로는 오르가즘 확률 87%인데…\"",
+    positionKeyword:"탐구적 변형"},
+  ENTJ:{label:"ENTJ",group:"NT",emoji:"⚡",tagline:"강렬한 지배의 화신",color:"#dc2626",
+    triggers:["완전한 지배","강렬한 에너지","명령과 복종","열정적 경쟁"],
+    senses:{visual:80,auditory:70,tactile:75,olfactory:50},
+    moodIcons:[{icon:"🔴",label:"레드 라이트"},{icon:"🎸",label:"강렬한 음악"},{icon:"🖤",label:"레더"},{icon:"💪",label:"머스크 향"}],
+    style:"강렬하고 결단력 있는 에너지. 완전한 통제를 원하며 파트너에게서 최고를 끌어낸다.",
+    description:"권력 구조를 즐깁니다. 상대를 완전히 리드하거나, 반대로 밖에서의 카리스마를 내려놓고 파트너에게 완전히 '복종'당하는 반전 상황에서 큰 쾌감을 느낍니다.",
+    positions:["카우걸 or 리버스 (내가 위에서 지배)","도기"],
+    turnons:"power play, 상대 굴복시키는 쾌감, 성과 중심 피스톤",
+    summary:"\"내가 끝낼 때까지 버텨봐.\"",
+    positionKeyword:"강렬한 지배"},
+  ENTP:{label:"ENTP",group:"NT",emoji:"🌀",tagline:"유혹적 도발의 마에스트로",color:"#7c3aed",
+    triggers:["말의 유혹","예상 밖의 반전","지적 도발","창의적 롤플레이"],
+    senses:{visual:65,auditory:85,tactile:60,olfactory:40},
+    moodIcons:[{icon:"✨",label:"네온 액센트"},{icon:"💬",label:"위트 있는 대화"},{icon:"🎲",label:"다양성"},{icon:"🍋",label:"시트러스 향"}],
+    style:"말과 아이디어로 유혹하는 타입. 예상치 못한 반전과 지적 게임으로 파트너를 매혹한다.",
+    description:"지루함은 성욕의 적입니다. 끊임없는 더티 토크나 역할극(Role-play), 예상치 못한 장소에서의 스릴 등 '변칙적인 상황' 그 자체에 강하게 반응합니다.",
+    positions:["카마수트라 top 10 실험 중","69 + 변형"],
+    turnons:"토론하듯 \"이거 어때?\" 실험, 금기·금지된 것에 꽂힘",
+    summary:"\"이 체위 논문으로 써도 되겠는데?\"",
+    positionKeyword:"위트 있는 반전"},
+  INFJ:{label:"INFJ",group:"NF",emoji:"🌙",tagline:"영혼의 깊은 합일을 추구",color:"#8b5cf6",
+    triggers:["깊은 정서적 연결","영적 합일감","의미 있는 눈 맞춤","내밀한 속삭임"],
+    senses:{visual:70,auditory:75,tactile:80,olfactory:65},
+    moodIcons:[{icon:"🌙",label:"달빛"},{icon:"🎶",label:"소프트 음악"},{icon:"💜",label:"벨벳"},{icon:"🌸",label:"라벤더"}],
+    style:"육체보다 영혼의 연결을 중시. 파트너의 깊은 내면을 이해하고 합일을 추구하는 심오한 경험.",
+    description:"육체보다 '눈빛'이 먼저 젖는 타입입니다. 서로의 영혼이 하나가 된다는 느낌을 받을 때 가장 강렬한 오르가즘을 느끼며, 매우 헌신적이고 깊은 호흡을 선호합니다.",
+    positions:["깊은 미셔너리 (눈 맞춤)","로터스 (앉아서 포옹)"],
+    turnons:"영혼의 연결감, 강렬한 눈맞춤, 속삭이는 dirty talk",
+    summary:"\"지금 너랑 하나가 된 느낌… 미쳐버릴 것 같아\"",
+    positionKeyword:"영혼의 합일"},
+  INFP:{label:"INFP",group:"NF",emoji:"🦋",tagline:"몽환적 로맨스의 시인",color:"#a78bfa",
+    triggers:["감정적 안전감","낭만적 분위기","창의적 표현","무한한 부드러움"],
+    senses:{visual:80,auditory:70,tactile:75,olfactory:70},
+    moodIcons:[{icon:"🧚",label:"페어리 라이트"},{icon:"🎻",label:"시적 음악"},{icon:"☁️",label:"소프트 코튼"},{icon:"🌹",label:"로즈 향"}],
+    style:"깊은 감정과 창의성으로 가득한 경험 창조. 파트너를 특별한 존재로 느끼게 하는 섬세한 로맨티스트.",
+    description:"한 편의 시 같은 관계를 꿈꿉니다. 나를 소중하게 다뤄주는 파트너의 손길, 부드러운 음악, 속삭이는 사랑 고백 등 '분위기'가 갖춰졌을 때 비로소 몸이 열립니다.",
+    positions:["감성 애무 → 천천히 깊게 미셔너리"],
+    turnons:"로맨틱한 분위기 + 감정 몰입, 상대의 리액션에 취함",
+    summary:"\"너 지금 느끼는 거… 나한테 다 말해줘\"",
+    positionKeyword:"몽환적 부드러움"},
+  ENFJ:{label:"ENFJ",group:"NF",emoji:"🌟",tagline:"열정적 헌신의 리더",color:"#f472b6",
+    triggers:["상대방의 쾌락 집중","정서적 확인","열정적 헌신","완전한 몰입"],
+    senses:{visual:75,auditory:80,tactile:85,olfactory:60},
+    moodIcons:[{icon:"🌟",label:"웜 글로우"},{icon:"🎵",label:"로맨틱 음악"},{icon:"🤎",label:"캐시미어"},{icon:"🌺",label:"재스민 향"}],
+    style:"파트너의 만족에 완전히 집중. 상대방의 반응을 읽고 최고의 경험을 선사하는 헌신적 가이드.",
+    description:"파트너의 만족이 곧 나의 만족입니다. 상대가 절정에 달했을 때 보여주는 표정과 소리에 가장 큰 흥분을 느끼며, \"너 정말 최고야\" 같은 칭찬에 더 열정적으로 변합니다.",
+    positions:["로터스","깊은 미셔너리 + 키스 폭격"],
+    turnons:"감정 교감 + 칭찬 + \"너무 좋아\" 속삭임, 상대의 쾌감에 취함",
+    summary:"\"지금 너 표정 너무 섹시해… 계속 보고 싶어\"",
+    positionKeyword:"헌신적 집중"},
+  ENFP:{label:"ENFP",group:"NF",emoji:"🎨",tagline:"자유로운 영혼의 쾌락주의자",color:"#fb7185",
+    triggers:["자발적 열정","창의적 즉흥","감정의 폭발","무한한 탐구"],
+    senses:{visual:85,auditory:75,tactile:70,olfactory:55},
+    moodIcons:[{icon:"🌈",label:"컬러풀 라이트"},{icon:"🎉",label:"업비트 음악"},{icon:"🎭",label:"다양한 텍스처"},{icon:"🍓",label:"프루티 향"}],
+    style:"순수한 열정과 즉흥적 에너지. 매 순간이 새로운 모험. 파트너와 함께 무한한 가능성을 탐구.",
+    description:"섹스를 하나의 즐거운 '축제'나 '놀이'로 생각합니다. 풍부한 리액션과 밝은 에너지로 분위기를 주도하며, 관계 도중 웃음과 열정이 교차하는 역동적인 스타일입니다.",
+    positions:["뭐든 새롭게! (오늘 이거 내일 저거)"],
+    turnons:"상상력 폭발 + 역할극 + 장소 바꾸기, 자유로움",
+    summary:"\"이번엔 우주인 컨셉으로 해볼까??\"",
+    positionKeyword:"자유로운 즉흥"},
+  ISTJ:{label:"ISTJ",group:"SJ",emoji:"🏛",tagline:"신뢰와 헌신의 완전한 충실",color:"#64748b",
+    triggers:["신뢰와 안정감","확립된 루틴","깊은 헌신","전통적 친밀감"],
+    senses:{visual:50,auditory:45,tactile:80,olfactory:55},
+    moodIcons:[{icon:"🏮",label:"소프트 램프"},{icon:"🤫",label:"조용함"},{icon:"🌿",label:"익숙한 향"},{icon:"🧺",label:"코튼"}],
+    style:"깊은 신뢰와 헌신으로 파트너에게 완전히 집중. 친숙하고 안정적인 리듬 속에서 진정한 친밀감 구축.",
+    description:"겉으론 보수적일지 몰라도 침대 위에선 누구보다 '성실'합니다. 약속된 시간과 청결한 환경, 정석적인 과정 속에서 안정감을 느끼며 파트너를 위해 묵묵히 최선을 다합니다.",
+    positions:["스네이크 (엎드린 후배위 변형)","미셔너리"],
+    turnons:"규칙적·안정적·익숙한 패턴, 신뢰하는 사람과의 깊은 삽입감",
+    summary:"\"오늘도 어제랑 똑같이 해줘… 그게 제일 좋아\"",
+    positionKeyword:"안정된 깊이"},
+  ISFJ:{label:"ISFJ",group:"SJ",emoji:"🌷",tagline:"섬세한 돌봄의 헌신자",color:"#f9a8d4",
+    triggers:["완전한 안전감","세심한 돌봄","부드러운 확인","감정적 따뜻함"],
+    senses:{visual:60,auditory:65,tactile:90,olfactory:75},
+    moodIcons:[{icon:"🕯",label:"웜 라이트"},{icon:"🎵",label:"젠틀 음악"},{icon:"🛋",label:"소프트 블랭킷"},{icon:"🍦",label:"바닐라 향"}],
+    style:"파트너를 완전히 감싸는 따뜻한 에너지. 세심한 돌봄과 부드러운 터치로 안전한 친밀감 창조.",
+    description:"전희와 후희(After care)를 가장 중요하게 생각합니다. 따뜻한 마사지나 포옹처럼 상대를 돌보는 행위에서 흥분을 느끼며, 다정한 '정상위'를 선호하는 경우가 많습니다.",
+    positions:["미셔너리 + 포옹","스푼링"],
+    turnons:"따뜻한 스킨십, 상대가 편안해하는 모습, \"잘하고 있지?\" 확인",
+    summary:"\"너만 보면 돼… 나만 봐줘…\"",
+    positionKeyword:"포근한 감싸기"},
+  ESTJ:{label:"ESTJ",group:"SJ",emoji:"⚖️",tagline:"효율적 지배의 실용주의자",color:"#92400e",
+    triggers:["명확한 역할","강한 주도권","효율적 만족","현실적 열정"],
+    senses:{visual:70,auditory:55,tactile:75,olfactory:45},
+    moodIcons:[{icon:"💡",label:"브라이트 라이트"},{icon:"🔇",label:"음악 없음"},{icon:"🪵",label:"확실한 텍스처"},{icon:"🌲",label:"우드 향"}],
+    style:"명확하고 직접적인 에너지. 효율적이고 강렬한 경험을 선호. 역할이 명확할 때 최고의 퍼포먼스.",
+    description:"체계적인 퍼포먼스를 지향합니다. 에너지가 넘치고 확실한 리듬감을 선호하며, 파트너와 호흡이 딱딱 맞을 때 \"우리는 정말 잘 맞아\"라는 확신과 함께 몰입합니다.",
+    positions:["미셔너리 with 컨트롤","도기 (내가 리드)"],
+    turnons:"계획대로·효율적·성과 중심, \"잘했지?\" 칭찬받는 느낌",
+    summary:"\"오늘 목표는 3회전이야. 시작.\"",
+    positionKeyword:"직접적 주도"},
+  ESFJ:{label:"ESFJ",group:"SJ",emoji:"💝",tagline:"따뜻한 환대의 감성 충만",color:"#ec4899",
+    triggers:["감정적 연결","파트너 만족","따뜻한 분위기","언어적 표현"],
+    senses:{visual:70,auditory:80,tactile:85,olfactory:70},
+    moodIcons:[{icon:"🌸",label:"핑크 라이트"},{icon:"💕",label:"러브송"},{icon:"🧸",label:"소프트 패브릭"},{icon:"💐",label:"플로럴 향"}],
+    style:"파트너의 감정과 만족에 완전히 집중. 따뜻하고 포근한 에너지로 완벽한 분위기를 연출하는 호스트.",
+    description:"파트너와의 화합과 조화가 핵심입니다. 관계 도중에도 끊임없이 소통하며 서로의 기분을 확인하고, 모두가 행복한 '평화로운 절정'을 추구합니다.",
+    positions:["스푼링","미셔너리 + 포옹"],
+    turnons:"상대를 품고 보호하는 느낌, \"좋아?\" 계속 확인하며 섬세하게",
+    summary:"\"네가 제일 편한 자세로 해… 내가 다 맞춰줄게\"",
+    positionKeyword:"따뜻한 포용"},
+  ISTP:{label:"ISTP",group:"SP",emoji:"⚙️",tagline:"무언의 기교로 완성되는 장인",color:"#475569",
+    triggers:["신체적 기술","침묵 속 강렬함","즉흥적 반응","본능적 감각"],
+    senses:{visual:60,auditory:30,tactile:95,olfactory:45},
+    moodIcons:[{icon:"🔦",label:"딤 라이트"},{icon:"🔕",label:"완전한 침묵"},{icon:"🔧",label:"다양한 텍스처"},{icon:"🖤",label:"레더 향"}],
+    style:"말보다 행동. 뛰어난 신체적 기교와 본능적 감각으로 침묵 속에서 강렬한 경험을 창조.",
+    description:"말보다 몸이 먼저 반응합니다. 뛰어난 신체 감각과 정밀한 기교로 파트너를 무장 해제시키며, 침묵 속 강렬함이야말로 이들만의 독보적인 무기입니다.",
+    positions:["딱 맞는 각도 후배위","스탠딩"],
+    turnons:"도구처럼 정확한 자극, 코어 근육 쓰는 효율적인 체위",
+    summary:"\"말 많지 말고 딱 이 각도만 유지해\"",
+    positionKeyword:"기교적 침묵"},
+  ISFP:{label:"ISFP",group:"SP",emoji:"🎭",tagline:"감각적 예술의 조용한 시인",color:"#d97706",
+    triggers:["감각적 아름다움","예술적 표현","부드러운 강렬함","현재 순간"],
+    senses:{visual:90,auditory:70,tactile:85,olfactory:80},
+    moodIcons:[{icon:"🌅",label:"골든 아워"},{icon:"🎸",label:"어쿠스틱"},{icon:"🍂",label:"내추럴 텍스처"},{icon:"🌳",label:"샌달우드 향"}],
+    style:"감각의 시인. 아름다움과 감각에 깊이 반응. 예술적 감성으로 현재 순간을 극대화하는 조용한 강렬함.",
+    description:"모든 감각이 열려있는 예술가입니다. 빛, 소리, 향기, 피부의 감촉 하나하나에 깊이 반응하며, 순간 순간을 한 편의 예술 작품처럼 느끼고 표현합니다.",
+    positions:["감성 미셔너리 + 애무 위주","사이드 바이 사이드"],
+    turnons:"촉감·분위기·음악·향초, 천천히 느껴지는 감각적 자극",
+    summary:"\"촛불 끄지 마… 너 피부가 너무 예뻐\"",
+    positionKeyword:"감각적 예술"},
+  ESTP:{label:"ESTP",group:"SP",emoji:"🔥",tagline:"아드레날린 쾌락의 정복자",color:"#ef4444",
+    triggers:["강렬한 자극","즉각적 쾌락","육체적 존재감","경계선 도전"],
+    senses:{visual:85,auditory:75,tactile:90,olfactory:55},
+    moodIcons:[{icon:"⚡",label:"인텐스 라이트"},{icon:"🥁",label:"펄스 뮤직"},{icon:"💥",label:"거칠고 부드러운 믹스"},{icon:"🔥",label:"인텐스 머스크"}],
+    style:"즉각적이고 강렬한 에너지. 경계를 즐기고 아드레날린 속에서 극한의 쾌락을 추구하는 타입.",
+    description:"즉흥성과 육체적 강렬함이 최고의 흥분제입니다. 예상치 못한 장소, 빠른 전개, 온몸으로 느끼는 아드레날린 속에서 극한의 쾌락을 추구합니다.",
+    positions:["69","스탠딩 도기 / 어디서든 가능한 체위"],
+    turnons:"즉흥·위험·새로운 장소, 아드레날린 + 강한 피스톤",
+    summary:"\"지금 당장 차 안에서 할까?\"",
+    positionKeyword:"강렬한 즉흥"},
+  ESFP:{label:"ESFP",group:"SP",emoji:"🎊",tagline:"관능적 향연의 무대 위 주인공",color:"#f97316",
+    triggers:["즉각적 쾌락","관능적 표현","파트너 즐거움","축제적 에너지"],
+    senses:{visual:90,auditory:85,tactile:80,olfactory:65},
+    moodIcons:[{icon:"🎆",label:"페스티브 라이트"},{icon:"🎶",label:"업비트 센슈얼"},{icon:"✨",label:"실키 스킨"},{icon:"🌸",label:"스위트 플로럴"}],
+    style:"삶과 쾌락의 축제. 에너지 넘치고 관능적인 퍼포먼스로 모든 감각을 깨우는 무대의 주인공.",
+    description:"관능적인 퍼포머입니다. 화려한 존재감과 넘치는 에너지로 파트너를 완전히 매료시키며, 쾌락 그 자체를 하나의 축제처럼 만들어냅니다.",
+    positions:["카우걸","리버스 카우걸 / 뭐든 신나게"],
+    turnons:"파티 분위기, 음악 틀고 흔들기, 리액션 크게 내는 상대",
+    summary:"\"더 세게! 더 빨리! 나 지금 미쳤어ㅋㅋㅋ\"",
+    positionKeyword:"관능적 퍼포먼스"},
+};
+
+const CHEMISTRY_MATRIX={
+  "NT-NF":82,"NT-NT":75,"NT-SP":68,"NT-SJ":58,
+  "NF-NF":88,"NF-SP":72,"NF-SJ":65,
+  "SP-SP":85,"SP-SJ":70,"SJ-SJ":72
+};
+const GROUPS={NT:[],NF:[],SJ:[],SP:[]};
+Object.keys(MBTI_DATA).forEach(m=>GROUPS[MBTI_DATA[m].group].push(m));
+const GROUP_COLORS={NT:"#7c3aed",NF:"#8b5cf6",SJ:"#64748b",SP:"#e11d48"};
+const GROUP_LABELS={NT:"ANALYSTS",NF:"DIPLOMATS",SJ:"SENTINELS",SP:"EXPLORERS"};
+
+function getChemistry(a,b){
+  const ga=MBTI_DATA[a]?.group,gb=MBTI_DATA[b]?.group;
+  if(!ga||!gb)return 50;
+  const base=CHEMISTRY_MATRIX[`${ga}-${gb}`]??CHEMISTRY_MATRIX[`${gb}-${ga}`]??60;
+  let bonus=0;
+  const dom=["ENTJ","ESTP","ESTJ","INTJ"],rec=["INFP","ISFJ","INFJ","ESFJ"];
+  if((dom.includes(a)&&rec.includes(b))||(rec.includes(a)&&dom.includes(b)))bonus+=8;
+  if((ga==="NT"&&gb==="NF")||(ga==="NF"&&gb==="NT"))bonus+=5;
+  if(ga==="SP"&&gb==="SP")bonus+=3;
+  return Math.min(98,base+bonus);
+}
+function getBestMood(a,b){
+  const ga=MBTI_DATA[a]?.group,gb=MBTI_DATA[b]?.group;
+  const combos={
+    "NT-NF":"🕯 밤의 지적 유혹 — 어두운 조명, 사색적 음악, 실크 시트",
+    "NT-NT":"🧠 체스 같은 심리전 — 미니멀 공간, 완전한 침묵, 전략적 긴장감",
+    "NT-SP":"⚡ 통제된 카오스 — 붉은 조명, 베이스 음악, 가죽 & 냉기",
+    "NT-SJ":"📐 구조적 강렬함 — 은은한 조명, 친숙한 향, 반복되는 리듬",
+    "NF-NF":"🌙 영혼의 합일 — 달빛, 시적 음악, 라벤더 & 벨벳",
+    "NF-SP":"🎨 감각의 폭발 — 골든 라이트, 어쿠스틱 기타, 자연 텍스처",
+    "NF-SJ":"🌺 따뜻한 신뢰 — 따뜻한 조명, 조용한 음악, 바닐라 & 면",
+    "SP-SP":"🔥 즉흥적 폭발 — 강한 조명, 비트 음악, 다양한 텍스처 믹스",
+    "SP-SJ":"🌿 안정 속 자극 — 부드러운 조명, 로우 뮤직, 우드 & 코튼",
+    "SJ-SJ":"🏠 깊은 신뢰의 의식 — 따뜻한 램프, 침묵, 친숙한 향기"
+  };
+  return combos[`${ga}-${gb}`]??combos[`${gb}-${ga}`]??"✨ 독특한 케미 — 둘만의 분위기를 새로 창조하세요";
+}
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let compareA=null,compareB=null,chemistryResult=null,selectedMBTI=null;
+
+// ─── SENSE BAR ───────────────────────────────────────────────────────────────
+function senseBarHTML(label,value,color){
+  return `<div style="margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+      <span style="font-size:11px;color:#a0aec0;letter-spacing:0.1em;text-transform:uppercase">${label}</span>
+      <span style="font-size:11px;color:${color};font-weight:700">${value}%</span>
+    </div>
+    <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden">
+      <div class="sense-bar-fill" style="height:100%;width:${value}%;background:linear-gradient(90deg,${color}88,${color});border-radius:3px;box-shadow:0 0 8px ${color}66"></div>
+    </div>
+  </div>`;
+}
+
+// ─── CHEMISTRY ORB ───────────────────────────────────────────────────────────
+function chemOrbHTML(pct,cA,cB){
+  const r=60,circ=2*Math.PI*r,offset=circ-(pct/100)*circ;
+  return `<div style="position:relative;width:156px;height:156px;margin:0 auto">
+    <svg width="156" height="156" style="transform:rotate(-90deg)">
+      <defs><linearGradient id="cg" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="${cA}"/><stop offset="100%" stop-color="${cB}"/>
+      </linearGradient></defs>
+      <circle cx="78" cy="78" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12"/>
+      <circle cx="78" cy="78" r="${r}" fill="none" stroke="url(#cg)" stroke-width="12"
+        stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"
+        style="transition:stroke-dashoffset 1.6s cubic-bezier(0.34,1.56,0.64,1);filter:drop-shadow(0 0 16px rgba(124,58,237,0.9))"/>
+    </svg>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <span style="font-size:36px;font-weight:800;background:linear-gradient(135deg,${cA},${cB});-webkit-background-clip:text;-webkit-text-fill-color:transparent">${pct}%</span>
+      <span style="font-size:10px;color:#718096;letter-spacing:0.12em;text-transform:uppercase">chemistry</span>
+    </div>
+  </div>`;
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────────────
+function openModal(mbti){
+  selectedMBTI=mbti;
+  const d=MBTI_DATA[mbti];
+  const isA=compareA===mbti,isB=compareB===mbti;
+  const senseColors={visual:"#7c3aed",auditory:"#e11d48",tactile:"#f59e0b",olfactory:"#10b981"};
+
+  const positionsHTML=d.positions.map((p,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:${d.color}10;border:1px solid ${d.color}25;border-radius:10px">
+      <span style="font-size:11px;font-weight:800;color:${d.color};min-width:16px">${i+1}</span>
+      <span style="font-size:12px;color:#e2e8f0;font-weight:500">${p}</span>
+    </div>`).join('');
+
+  const moodHTML=d.moodIcons.map(m=>`
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;background:${d.color}0e;border:1px solid ${d.color}20;border-radius:12px">
+      <span style="font-size:26px">${m.icon}</span>
+      <span style="font-size:10px;color:#a0aec0;text-align:center">${m.label}</span>
+    </div>`).join('');
+
+  const compareBtn=!isA&&!isB
+    ?`<button onclick="selectForCompare('${mbti}')" style="width:100%;padding:11px;background:linear-gradient(135deg,${d.color}30,${d.color}18);border:1px solid ${d.color}55;color:${d.color};border-radius:12px;cursor:pointer;font-size:12px;font-weight:700;letter-spacing:0.08em">+ 궁합 비교에 추가</button>`
+    :`<div style="width:100%;padding:11px;background:${d.color}20;border:1px solid ${d.color};color:${d.color};border-radius:12px;font-size:12px;font-weight:700;text-align:center">✓ ${isA?'비교 대상 A':'비교 대상 B'}로 선택됨</div>`;
+
+  document.getElementById('modal-container').innerHTML=`
+  <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box" style="border:1px solid ${d.color}44;box-shadow:0 40px 100px rgba(0,0,0,0.9),0 0 80px ${d.color}18">
+      <!-- Header -->
+      <div style="padding:32px 32px 24px;border-bottom:1px solid rgba(255,255,255,0.06);background:linear-gradient(135deg,${d.color}14,transparent);border-radius:28px 28px 0 0;position:relative">
+        <button onclick="closeModal()" style="position:absolute;top:18px;right:18px;background:rgba(255,255,255,0.07);border:none;color:#718096;cursor:pointer;border-radius:50%;width:38px;height:38px;font-size:16px;display:flex;align-items:center;justify-content:center">✕</button>
+        <div style="display:flex;align-items:center;gap:18px;margin-bottom:10px">
+          <span style="font-size:44px">${d.emoji}</span>
+          <div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="font-size:30px;font-weight:900;font-family:'Playfair Display',serif;background:linear-gradient(135deg,#fff,${d.color});-webkit-background-clip:text;-webkit-text-fill-color:transparent">${mbti}</span>
+              <span style="font-size:10px;padding:3px 10px;background:${d.color}28;color:${d.color};border-radius:20px;font-weight:700;letter-spacing:0.1em;border:1px solid ${d.color}44">${d.group}</span>
+            </div>
+            <p style="font-size:14px;color:${d.color};font-weight:600;margin-top:3px">${d.tagline}</p>
+          </div>
+        </div>
+        <p style="font-size:13px;color:#a0aec0;line-height:1.75;max-width:600px">${d.style}</p>
+        <div style="margin-top:14px;padding:14px 18px;background:${d.color}0e;border:1px solid ${d.color}25;border-radius:14px;max-width:600px">
+          <span style="font-size:9px;color:${d.color};letter-spacing:0.18em;font-weight:700;text-transform:uppercase;display:block;margin-bottom:6px">💬 성적 특성</span>
+          <p style="font-size:13px;color:#cbd5e0;line-height:1.8">${d.description}</p>
+        </div>
+      </div>
+      <!-- Body -->
+      <div style="padding:24px 32px;display:grid;grid-template-columns:1fr 1fr;gap:18px">
+        <!-- Triggers -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:20px">
+          <h4 style="font-size:10px;color:#718096;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:14px">⚡ 심리적 트리거</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+            ${d.triggers.map(t=>`<span style="font-size:12px;padding:6px 14px;background:${d.color}16;border:1px solid ${d.color}30;color:#e2e8f0;border-radius:20px;font-weight:500">${t}</span>`).join('')}
+          </div>
+          <div style="padding:10px 14px;background:${d.color}0c;border:1px solid ${d.color}20;border-radius:12px">
+            <span style="font-size:10px;color:${d.color};letter-spacing:0.1em;font-weight:700">✦ ${d.positionKeyword}</span>
+          </div>
+        </div>
+        <!-- Sense Gauge -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:20px">
+          <h4 style="font-size:10px;color:#718096;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:16px">🎯 감각 자극 게이지</h4>
+          ${senseBarHTML("시각",d.senses.visual,senseColors.visual)}
+          ${senseBarHTML("청각",d.senses.auditory,senseColors.auditory)}
+          ${senseBarHTML("촉각",d.senses.tactile,senseColors.tactile)}
+          ${senseBarHTML("후각",d.senses.olfactory,senseColors.olfactory)}
+        </div>
+        <!-- Positions + Turnons -->
+        <div style="grid-column:1/-1;background:rgba(255,255,255,0.03);border:1px solid ${d.color}22;border-radius:18px;padding:20px">
+          <h4 style="font-size:10px;color:#718096;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:16px">🔥 체위 & 흥분 포인트</h4>
+          <div class="grid-2-md" style="margin-bottom:0">
+            <div>
+              <div style="font-size:9px;color:${d.color};letter-spacing:0.14em;font-weight:700;text-transform:uppercase;margin-bottom:8px">💋 선호 체위 Top</div>
+              <div style="display:flex;flex-direction:column;gap:6px">${positionsHTML}</div>
+            </div>
+            <div>
+              <div style="font-size:9px;color:${d.color};letter-spacing:0.14em;font-weight:700;text-transform:uppercase;margin-bottom:8px">⚡ 주요 흥분 포인트</div>
+              <div style="padding:10px 14px;background:${d.color}0a;border:1px solid ${d.color}20;border-radius:10px;min-height:60px;display:flex;align-items:center">
+                <p style="font-size:12px;color:#cbd5e0;line-height:1.7">${d.turnons}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Mood -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <h4 style="font-size:10px;color:#718096;letter-spacing:0.18em;text-transform:uppercase">🌙 선호 무드</h4>
+          <div class="grid-2-sm">${moodHTML}</div>
+          <div style="margin-top:auto">${compareBtn}</div>
+        </div>
+        <!-- Summary -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid ${d.color}22;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <h4 style="font-size:10px;color:#718096;letter-spacing:0.18em;text-transform:uppercase">😂 한 줄 요약</h4>
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,${d.color}10,${d.color}06);border:1px solid ${d.color}20;border-radius:14px;min-height:80px">
+            <p style="font-size:14px;color:${d.color};font-weight:700;font-style:italic;line-height:1.8;text-align:center">${d.summary}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function closeModal(){
+  document.getElementById('modal-container').innerHTML='';
+  selectedMBTI=null;
+}
+
+function selectForCompare(mbti){
+  if(!compareA){compareA=mbti;}
+  else if(!compareB&&mbti!==compareA){compareB=mbti;chemistryResult=null;}
+  else{compareA=mbti;compareB=null;chemistryResult=null;}
+  closeModal();
+  renderApp();
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function renderApp(){
+  const app=document.getElementById('app');
+
+  // Chemistry Engine section
+  let selectorHTML=["A","B"].map((lbl,idx)=>{
+    const val=idx===0?compareA:compareB;
+    const color=idx===0?"#7c3aed":"#e11d48";
+    const setter=idx===0?"setCompareA":"setCompareB";
+    let inner=val
+      ?`<div style="padding:12px 20px;background:${MBTI_DATA[val].color}1a;border:1px solid ${MBTI_DATA[val].color}55;border-radius:14px;min-width:150px;display:flex;align-items:center;justify-content:center;gap:8px">
+          <span style="font-size:20px">${MBTI_DATA[val].emoji}</span>
+          <span style="font-weight:800;color:${MBTI_DATA[val].color};font-family:'Playfair Display',serif;font-size:18px">${val}</span>
+          <button onclick="${setter}(null)" style="background:none;border:none;color:#4a5568;cursor:pointer;font-size:14px;margin-left:4px">✕</button>
+        </div>`
+      :`<select onchange="${setter}(this.value||null);this.value=''" style="padding:12px 20px;background:rgba(255,255,255,0.05);border:1px solid ${color}44;color:#718096;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;outline:none;min-width:150px;appearance:none;-webkit-appearance:none;text-align:center">
+          <option value="">— Select —</option>
+          ${Object.keys(MBTI_DATA).map(m=>`<option value="${m}">${MBTI_DATA[m].emoji} ${m}</option>`).join('')}
+        </select>`;
+    return `<div style="text-align:center">
+      <label style="font-size:10px;color:#718096;letter-spacing:0.15em;text-transform:uppercase;display:block;margin-bottom:8px">Partner ${lbl}</label>
+      ${inner}
+    </div>`;
+  }).join('');
+
+  const analyzeDisabled=!compareA||!compareB;
+  let resultHTML='';
+  if(chemistryResult&&compareA&&compareB){
+    const cA=MBTI_DATA[compareA].color,cB=MBTI_DATA[compareB].color;
+    const label=chemistryResult.pct>=85?"🔥 Explosive Chemistry":chemistryResult.pct>=75?"⚡ Strong Attraction":chemistryResult.pct>=65?"✨ Great Match":"🌿 Complementary Bond";
+    const labelColor=chemistryResult.pct>=85?"#fb7185":chemistryResult.pct>=75?"#a78bfa":chemistryResult.pct>=65?"#60a5fa":"#718096";
+    const miniProfiles=[compareA,compareB].map(m=>{
+      const d=MBTI_DATA[m];
+      return `<div style="padding:16px;background:${d.color}08;border:1px solid ${d.color}20;border-radius:14px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:20px">${d.emoji}</span>
+          <span style="font-weight:800;color:${d.color};font-family:'Playfair Display',serif">${m}</span>
+        </div>
+        <p style="font-size:11px;color:#718096;line-height:1.6;margin-bottom:10px">${d.tagline}</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${d.triggers.slice(0,2).map(t=>`<span style="font-size:10px;padding:3px 9px;background:${d.color}18;border:1px solid ${d.color}28;color:${d.color};border-radius:10px">${t}</span>`).join('')}
+        </div>
+      </div>`;
+    }).join('');
+    resultHTML=`<div style="animation:slideUp 0.55s cubic-bezier(0.34,1.56,0.64,1)">
+      <div style="padding:32px;background:rgba(0,0,0,0.35);border-radius:22px;border:1px solid rgba(255,255,255,0.06)">
+        <div style="display:flex;align-items:center;justify-content:center;gap:20px;margin-bottom:28px;flex-wrap:wrap">
+          ${[compareA,compareB].map(m=>`<div style="padding:10px 22px;background:${MBTI_DATA[m].color}20;border:1px solid ${MBTI_DATA[m].color}55;border-radius:14px;color:${MBTI_DATA[m].color};font-weight:800;font-size:20px;font-family:'Playfair Display',serif">${MBTI_DATA[m].emoji} ${m}</div>`).join('<span style="color:#2d3748;font-size:22px">✕</span>')}
+        </div>
+        ${chemOrbHTML(chemistryResult.pct,cA,cB)}
+        <div style="text-align:center;margin:20px 0">
+          <div style="font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;color:${labelColor}">${label}</div>
+          <p style="font-size:12px;color:#718096">${MBTI_DATA[compareA].group} × ${MBTI_DATA[compareB].group} Sexual Chemistry</p>
+        </div>
+        <div style="padding:20px 24px;background:linear-gradient(135deg,rgba(124,58,237,0.12),rgba(225,29,72,0.08));border:1px solid rgba(124,58,237,0.3);border-radius:16px;margin-bottom:20px">
+          <div style="font-size:10px;color:#718096;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px">✦ Best Mood Recommendation</div>
+          <p style="font-size:15px;color:#e2e8f0;line-height:1.75;font-weight:500">${chemistryResult.mood}</p>
+        </div>
+        <div class="grid-2-res">${miniProfiles}</div>
+      </div>
+    </div>`;
+  }
+
+  // Compare banner
+  let bannerHTML='';
+  if((compareA||compareB)&&!chemistryResult){
+    const chips=[compareA,compareB].filter(Boolean).map(m=>`<div style="padding:5px 14px;background:${MBTI_DATA[m].color}20;border:1px solid ${MBTI_DATA[m].color}44;border-radius:20px;font-size:12px;font-weight:700;color:${MBTI_DATA[m].color}">${MBTI_DATA[m].emoji} ${m}</div>`).join('');
+    const calcBtn=(compareA&&compareB)?`<button onclick="calculate()" style="margin-left:auto;padding:7px 18px;background:linear-gradient(135deg,#7c3aed,#e11d48);border:none;color:#fff;border-radius:20px;cursor:pointer;font-size:11px;font-weight:700">⚡ Analyze Chemistry</button>`:'';
+    bannerHTML=`<div style="margin:0 0 28px;padding:14px 22px;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.25);border-radius:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;animation:slideUp 0.35s ease">
+      <span style="font-size:11px;color:#718096;letter-spacing:0.1em">Comparing:</span>
+      ${chips}${calcBtn}
+    </div>`;
+  }
+
+  // 16 types grid
+  const gridHTML=Object.entries(GROUPS).map(([group,types])=>`
+    <div style="margin-bottom:42px;animation:fadeIn 0.7s ease">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+        <div style="width:3px;height:24px;background:${GROUP_COLORS[group]};border-radius:2px"></div>
+        <span style="font-size:10px;font-weight:800;letter-spacing:0.22em;color:${GROUP_COLORS[group]};text-transform:uppercase">${GROUP_LABELS[group]}</span>
+        <div style="flex:1;height:1px;background:rgba(255,255,255,0.05)"></div>
+      </div>
+      <div class="grid-4">
+        ${types.map(mbti=>{
+          const d=MBTI_DATA[mbti];
+          const isA=compareA===mbti,isB=compareB===mbti;
+          const badge=isA?`<div style="position:absolute;top:10px;right:10px;font-size:9px;padding:2px 8px;background:${d.color};color:#fff;border-radius:10px;font-weight:800">A</div>`:isB?`<div style="position:absolute;top:10px;right:10px;font-size:9px;padding:2px 8px;background:${d.color};color:#fff;border-radius:10px;font-weight:800">B</div>`:'';
+          const senseBars=Object.values(d.senses).map(val=>`<div style="flex:1;height:3px;background:${d.color}${Math.round(val*2.55).toString(16).padStart(2,'0')};border-radius:2px"></div>`).join('');
+          return `<div class="mbti-card" onclick="openModal('${mbti}')" style="cursor:pointer">
+            <div class="card-inner" style="padding:20px;background:${isA||isB?`linear-gradient(135deg,${d.color}22,${d.color}12)`:'linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02))'};border:1px solid ${isA||isB?d.color+'66':'rgba(255,255,255,0.07)'};border-radius:18px;box-shadow:${isA||isB?`0 8px 32px ${d.color}33,inset 0 1px 0 rgba(255,255,255,0.1)`:'0 4px 20px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.05)'};backdrop-filter:blur(12px);position:relative;overflow:hidden">
+              <div style="position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:radial-gradient(circle,${d.color}16,transparent 70%);border-radius:50%"></div>
+              ${badge}
+              <div style="display:flex;align-items:flex-start;justify-content:space-between">
+                <div>
+                  <span class="card-emoji" style="font-size:28px;margin-bottom:8px">${d.emoji}</span>
+                  <div style="font-size:20px;font-weight:900;letter-spacing:-0.01em;font-family:'Playfair Display',serif;background:linear-gradient(135deg,#fff,${d.color});-webkit-background-clip:text;-webkit-text-fill-color:transparent">${mbti}</div>
+                </div>
+                <span style="font-size:9px;padding:3px 8px;background:${d.color}20;border:1px solid ${d.color}30;color:${d.color};border-radius:20px;font-weight:700;letter-spacing:0.1em;margin-top:4px">${d.group}</span>
+              </div>
+              <p style="font-size:11px;color:#718096;margin-top:10px;line-height:1.55;letter-spacing:0.02em">${d.tagline}</p>
+              <div style="display:flex;gap:3px;margin-top:14px">${senseBars}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`).join('');
+
+  app.innerHTML=`
+  <!-- HERO -->
+  <header style="text-align:center;padding:60px 0 44px;animation:fadeIn 0.8s ease">
+    <div style="display:inline-flex;align-items:center;gap:8px;font-size:10px;color:#7c3aed;letter-spacing:0.22em;text-transform:uppercase;font-weight:700;margin-bottom:22px;padding:6px 18px;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.28);border-radius:20px">
+      <span style="animation:pulse 2s infinite">♦</span> Sexual Chemistry Dashboard
+    </div>
+    <h1 style="font-size:clamp(38px,6.5vw,76px);font-family:'Playfair Display',serif;font-weight:900;line-height:1.04;letter-spacing:-0.03em;background:linear-gradient(135deg,#fff 0%,#a78bfa 45%,#e11d48 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:18px">
+      MBTI Sexual<br/>Compatibility
+    </h1>
+    <p style="font-size:15px;color:#718096;max-width:460px;margin:0 auto;line-height:1.75">당신의 성적 스타일을 발견하고, 파트너와의 케미스트리를 확인해 보세요</p>
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:30px">
+      <button onclick="document.getElementById('analyzerSection').scrollIntoView({behavior:'smooth'})" style="padding:9px 22px;background:linear-gradient(135deg,#7c3aed,#e11d48);border:none;color:#fff;border-radius:20px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:0.04em">⚡ Chemistry Analyzer</button>
+      <button onclick="document.getElementById('gridSection').scrollIntoView({behavior:'smooth'})" style="padding:9px 22px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#718096;border-radius:20px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:0.04em">🧬 16 Types</button>
+    </div>
+  </header>
+
+  <!-- CHEMISTRY ENGINE -->
+  <div id="analyzerSection" style="margin-bottom:56px;padding:40px;background:linear-gradient(135deg,rgba(124,58,237,0.1),rgba(225,29,72,0.07));border:1px solid rgba(124,58,237,0.22);border-radius:28px;animation:fadeIn 0.9s ease">
+    <div style="text-align:center;margin-bottom:32px">
+      <h2 style="font-size:clamp(22px,4vw,42px);font-family:'Playfair Display',serif;font-weight:900;background:linear-gradient(135deg,#a78bfa,#e11d48);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.02em;margin-bottom:8px">Sexual Chemistry Analyzer</h2>
+      <p style="font-size:13px;color:#718096">두 MBTI를 선택하고 케미스트리를 분석하세요 — 아래 카드에서도 선택 가능합니다</p>
+    </div>
+    <div style="display:flex;align-items:flex-end;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:32px">
+      ${selectorHTML}
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center;padding-bottom:2px">
+        <button onclick="calculate()" ${analyzeDisabled?'disabled':''} style="padding:13px 30px;background:${!analyzeDisabled?'linear-gradient(135deg,#7c3aed,#e11d48)':'rgba(255,255,255,0.04)'};border:none;color:${!analyzeDisabled?'#fff':'#4a5568'};border-radius:14px;cursor:${!analyzeDisabled?'pointer':'not-allowed'};font-size:13px;font-weight:700;letter-spacing:0.06em;box-shadow:${!analyzeDisabled?'0 8px 28px rgba(124,58,237,0.45)':'none'}">⚡ Analyze</button>
+        ${(compareA||compareB)?`<button onclick="resetCompare()" style="background:none;border:none;color:#4a5568;cursor:pointer;font-size:11px">Reset</button>`:''}
+      </div>
+    </div>
+    ${resultHTML}
+  </div>
+
+  <!-- BANNER -->
+  ${bannerHTML}
+
+  <!-- 16 TYPES -->
+  <div id="gridSection">${gridHTML}</div>
+
+  <!-- FOOTER -->
+  <footer style="text-align:center;margin-top:60px;padding-bottom:40px">
+    <div style="width:40px;height:1px;background:rgba(255,255,255,0.08);margin:0 auto 24px"></div>
+    <p style="font-size:11px;color:#2d3148;letter-spacing:0.12em">MBTI 성적 궁합 대시보드 • 엔터테인먼트 목적으로만 사용하세요</p>
+    <p style="font-size:11px;color:#3a3f5c;margin-top:10px;letter-spacing:0.08em">© 2026 <span style="color:#7c3aed;font-weight:700">@nodamejin</span> — All Rights Reserved</p>
+  </footer>`;
+}
+
+// ─── ACTIONS ─────────────────────────────────────────────────────────────────
+function setCompareA(val){compareA=val;chemistryResult=null;renderApp();}
+function setCompareB(val){compareB=val;chemistryResult=null;renderApp();}
+function calculate(){
+  if(!compareA||!compareB)return;
+  chemistryResult={pct:getChemistry(compareA,compareB),mood:getBestMood(compareA,compareB)};
+  renderApp();
+  document.getElementById('analyzerSection').scrollIntoView({behavior:'smooth'});
+}
+function resetCompare(){compareA=null;compareB=null;chemistryResult=null;renderApp();}
+
+// Scroll to top button
+window.addEventListener('scroll',()=>{
+  document.getElementById('scrollTopBtn').style.display=window.scrollY>400?'flex':'none';
+});
+
+// Init
+renderApp();
+</script>
+</body>
+</html>
